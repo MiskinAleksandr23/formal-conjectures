@@ -82,9 +82,57 @@ def erdos_1148_weaker_prop (n : ℕ) : Prop :=
 
 /--
 [Va99] reports this is 'obvious' if we replace $\leq n$ with $\leq n+2\sqrt{n}$.
+Proof sketch: Set $m=⌊sqrt n⌋$ and $r=n-m^2$; handle $r=0$ trivially.
+              Use $(m,k+1,k)$ if $r=2k+1$, and $(m+1,m-q,m-q+1)$ if $r=2q>0$.
 -/
 @[category research solved, AMS 11]
 theorem erdos_1148.variants.weaker : ∀ n, erdos_1148_weaker_prop n := by
-  sorry
-
+  intro n
+  let m := Nat.sqrt n
+  have hm : m ^ 2 ≤ n := Nat.sqrt_le' n
+  have hn : n < (m + 1) ^ 2 := Nat.lt_succ_sqrt' n
+  have hmR : (m : ℝ) ≤ Real.sqrt n :=
+    Real.le_sqrt_of_sq_le (by exact_mod_cast hm)
+  have sq_le {a : ℕ} (ha : a ^ 2 ≤ n) :
+      (a ^ 2 : ℝ) ≤ n + 2 * Real.sqrt n := by
+    calc
+      (a : ℝ) ^ 2 ≤ (n : ℝ) := by exact_mod_cast ha
+      _ ≤ n + 2 * Real.sqrt n := by nlinarith [Real.sqrt_nonneg (n : ℝ)]
+  by_cases hs : m ^ 2 = n
+  · refine ⟨m, 0, 0, by omega, sq_le hm, sq_le ?_, sq_le ?_⟩ <;> simp
+  have hmlt : m ^ 2 < n := lt_of_le_of_ne hm hs
+  let r := n - m ^ 2
+  have hr : n = m ^ 2 + r := by omega
+  have hrpos : 0 < r := by omega
+  have hrlt : r < 2 * m + 1 := by nlinarith
+  by_cases hodd : r % 2 = 1
+  · let k := r / 2
+    have hrk : r = 2 * k + 1 := by dsimp [k]; omega
+    have hk : k + 1 ≤ m := by omega
+    refine ⟨m, k + 1, k, ?_, ?_, ?_, ?_⟩
+    · have : (k + 1) ^ 2 = k ^ 2 + 2 * k + 1 := by ring
+      rw [this]
+      omega
+    · exact sq_le hm
+    · exact sq_le ((Nat.pow_le_pow_left hk 2).trans hm)
+    · exact sq_le ((Nat.pow_le_pow_left (by omega) 2).trans hm)
+  · have reven : r % 2 = 0 := by omega
+    let q := r / 2
+    let k := m - q
+    have hrq : r = 2 * q := by dsimp [q]; omega
+    have hqpos : 0 < q := by omega
+    have hqle : q ≤ m := by omega
+    have hk : k + 1 ≤ m := by dsimp [k]; omega
+    have hxm : (m + 1) ^ 2 ≤ n + 2 * m := by nlinarith
+    refine ⟨m + 1, k, k + 1, ?_, ?_, ?_, ?_⟩
+    · have hm_sq : (m + 1) ^ 2 = m ^ 2 + 2 * m + 1 := by ring
+      have hk_sq : (k + 1) ^ 2 = k ^ 2 + 2 * k + 1 := by ring
+      rw [hm_sq, hk_sq]
+      dsimp [k]
+      omega
+    · calc
+        ((m + 1 : ℕ) : ℝ) ^ 2 ≤ ((n + 2 * m : ℕ) : ℝ) := by exact_mod_cast hxm
+        _ ≤ n + 2 * Real.sqrt n := by push_cast; nlinarith
+    · exact sq_le ((Nat.pow_le_pow_left (by omega) 2).trans hm)
+    · exact sq_le ((Nat.pow_le_pow_left hk 2).trans hm)
 end Erdos1148
